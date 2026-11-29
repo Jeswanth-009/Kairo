@@ -194,6 +194,7 @@ const handlers: Record<string, Handler> = {
   },
 
   // PDF
+  export_cancel: () => true,
   export_pdf: () => ({
     artifact: {
       jobId: 3,

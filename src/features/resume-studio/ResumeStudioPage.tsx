@@ -784,11 +784,29 @@ export default function ResumeStudioPage() {
       setExportFailed(false);
       toast.ok(`PDF compiled — ${result.artifact.pageCount ?? "?"} page(s)`);
     } catch (e) {
-      // The staging export never touched the previous good PDF — say so.
-      setExportFailed(true);
-      toast.error(String(e));
+      const message = String(e);
+      if (message.includes("cancelled")) {
+        // User-initiated: the compiler was stopped on purpose and the
+        // previous good PDF is untouched. Not a failure.
+        setExportFailed(false);
+        toast.ok("Export cancelled — the previous PDF is unchanged.");
+      } else {
+        // The staging export never touched the previous good PDF — say so.
+        setExportFailed(true);
+        toast.error(message);
+      }
     } finally {
       setExporting(false);
+    }
+  };
+
+  const cancelExport = async () => {
+    if (jobId === null) return;
+    try {
+      await ipc.exportCancel(jobId);
+    } catch {
+      // The export finishing between click and cancel is a benign race —
+      // the compile result still lands normally.
     }
   };
 
@@ -1747,22 +1765,32 @@ export default function ResumeStudioPage() {
               )}
             </Button>
             {exporting ? (
-              <div className="mt-3 rounded-lg border border-line bg-accent-soft p-3">
-                <p className="text-xs leading-relaxed text-muted">
-                  {pdfProgress.waiting
-                    ? "Starting the compiler… the very first run also downloads the TeX bundle, which can take a few minutes."
-                    : "Compiler output — first run downloads the TeX bundle and can take a few minutes."}
-                </p>
-                {pdfProgress.lines.length > 0 ? (
-                  <ul className="mt-2 space-y-0.5 font-mono text-[10px] text-muted/80">
-                    {pdfProgress.lines.map((line, i) => (
-                      <li key={i} className="truncate">
-                        {line}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
+              <>
+                <div className="mt-3 rounded-lg border border-line bg-accent-soft p-3">
+                  <p className="text-xs leading-relaxed text-muted">
+                    {pdfProgress.waiting
+                      ? "Starting the compiler… the very first run also downloads the TeX bundle, which can take a few minutes."
+                      : "Compiler output — first run downloads the TeX bundle and can take a few minutes."}
+                  </p>
+                  {pdfProgress.lines.length > 0 ? (
+                    <ul className="mt-2 space-y-0.5 font-mono text-[10px] text-muted/80">
+                      {pdfProgress.lines.map((line, i) => (
+                        <li key={i} className="truncate">
+                          {line}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+                <Button
+                  className="mt-2 w-full justify-center"
+                  variant="ghost"
+                  onClick={() => void cancelExport()}
+                  title="Stop the compiler — the previous PDF stays exactly as it was"
+                >
+                  Cancel compile
+                </Button>
+              </>
             ) : null}
             {overflows ? (
               <p className="mt-2 text-xs leading-relaxed text-warn dark:text-amber-400">

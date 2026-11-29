@@ -260,6 +260,10 @@ export const ipc = {
       templateId,
       expectedRevision,
     }),
+  /** Cancels an in-flight export: kills the Tectonic child. False when no
+   *  export for this job is running. */
+  exportCancel: (jobId: number): Promise<boolean> =>
+    invoke<boolean>("export_cancel", { jobId }),
   getPdfStatus: (jobId: number): Promise<PdfStatusView> =>
     invoke<PdfStatusView>("get_pdf_status", { jobId }),
   getPdfArtifact: (jobId: number): Promise<PdfArtifact | null> =>

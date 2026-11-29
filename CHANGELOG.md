@@ -7,6 +7,9 @@ All notable changes to Kairo are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- PDF export can be cancelled while it compiles: a Cancel compile button
+  appears next to the compiler output, stops Tectonic, and leaves the
+  previous PDF and artifact untouched (the staging output is dropped).
 - Vault multi-delete now runs as one backend transaction instead of a loop
   of single deletes: every selected record moves to Recently deleted
   together, a failure deletes nothing, and the toolbar shows a Deleting…

@@ -449,6 +449,7 @@ pub fn compile_staged(
     tectonic: &Path,
     app_data_dir: &Path,
     on_line: &dyn Fn(&str),
+    cancel: Option<&ExportCancel>,
 ) -> Result<StagedCompile, String> {
     let tex = crate::latex::render_plan(plan, template_id);
 
@@ -459,7 +460,10 @@ pub fn compile_staged(
     let run = (|| -> Result<StagedCompile, String> {
         let staged_tex = staging.join("resume.tex");
         std::fs::write(&staged_tex, &tex).map_err(|e| format!("could not write .tex: {e}"))?;
-        let (log_tail, page_count) = run_tectonic(tectonic, &staging, on_line)?;
+        if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
+            return Err(PDF_CANCELLED.to_string());
+        }
+        let (log_tail, page_count) = run_tectonic(tectonic, &staging, on_line, cancel)?;
         let staged_pdf = staging.join("resume.pdf");
         let pdf_hash = super::fingerprint::file_sha256(&staged_pdf)?;
         Ok(StagedCompile {
@@ -599,7 +603,15 @@ pub fn compile_locked(
     on_line: &dyn Fn(&str),
 ) -> Result<CompileOutput, String> {
     let paper = plan.config.paper.clone();
-    let staged = compile_staged(&plan, job_id, template_id, tectonic, app_data_dir, on_line)?;
+    let staged = compile_staged(
+        &plan,
+        job_id,
+        template_id,
+        tectonic,
+        app_data_dir,
+        on_line,
+        None,
+    )?;
     let log_tail = staged.log_tail.clone();
     let page_count = staged.page_count;
     let pdf_hash = staged.pdf_hash.clone();
@@ -627,14 +639,62 @@ fn relativize_or(p: &Path, app_data_dir: &Path) -> String {
         .unwrap_or_else(|_| p.to_string_lossy().to_string())
 }
 
+/// Sentinel error for a user-cancelled export. The command boundary turns
+/// it into a quiet "cancelled" outcome instead of a scary failure.
+pub const PDF_CANCELLED: &str = "PDF export cancelled";
+
+/// Cooperative cancel state for one in-flight export. The flag is checked at
+/// compile phase boundaries and after every Tectonic output line; killing the
+/// child is what actually interrupts a blocked pipe read (S7: no cancel path
+/// used to exist at all).
+#[derive(Default)]
+pub struct ExportCancel {
+    cancelled: std::sync::atomic::AtomicBool,
+    child: std::sync::Mutex<Option<std::process::Child>>,
+}
+
+impl ExportCancel {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Sets the flag and kills the running Tectonic, if any. Safe to call
+    /// repeatedly and when no compile is running.
+    pub fn cancel(&self) {
+        self.cancelled
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        if let Ok(mut guard) = self.child.lock() {
+            if let Some(child) = guard.as_mut() {
+                let _ = child.kill();
+            }
+        }
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    fn publish_child(&self, child: std::process::Child) {
+        if let Ok(mut guard) = self.child.lock() {
+            *guard = Some(child);
+        }
+    }
+
+    fn take_child(&self) -> Option<std::process::Child> {
+        self.child.lock().ok().and_then(|mut guard| guard.take())
+    }
+}
+
 /// Runs Tectonic inside `dir` (which must already hold `resume.tex`), drains
 /// its output, and validates the produced `resume.pdf`. Returns the log tail
 /// and the page count. Everything happens inside the caller's staging dir —
-/// the live artifact location is not touched.
+/// the live artifact location is not touched. `cancel`, when given, is polled
+/// between output lines and can kill the child mid-compile.
 fn run_tectonic(
     tectonic: &Path,
     dir: &Path,
     on_line: &dyn Fn(&str),
+    cancel: Option<&ExportCancel>,
 ) -> Result<(String, Option<i64>), String> {
     let mut child = std::process::Command::new(tectonic)
         .arg("--outdir")
@@ -658,13 +718,24 @@ fn run_tectonic(
         }
         buf
     });
+    let mut stderr_pipe = child.stderr.take();
+
+    // Publish the child so `export_cancel` can kill it while we block on the
+    // stderr pipe below — killing closes the pipes and unwinds this loop.
+    let mut child_slot: Option<std::process::Child> = Some(child);
+    if let (Some(c), Some(published)) = (cancel, child_slot.take()) {
+        c.publish_child(published);
+    }
 
     let mut log = String::new();
-    if let Some(stderr) = child.stderr.take() {
+    if let Some(stderr) = stderr_pipe.as_mut() {
         use std::io::{BufRead, BufReader};
         for line in BufReader::new(stderr).lines() {
             match line {
                 Ok(l) => {
+                    if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
+                        return Err(PDF_CANCELLED.to_string());
+                    }
                     log.push_str(&l);
                     log.push('\n');
                     on_line(&l);
@@ -679,6 +750,15 @@ fn run_tectonic(
         log.push('\n');
     }
 
+    // Retrieve the child back from the cancel registry (it was moved there
+    // for kill access) and reap it.
+    let mut child = match (cancel, child_slot.take()) {
+        (Some(c), _) => c
+            .take_child()
+            .ok_or_else(|| "Tectonic process handle vanished".to_string())?,
+        (None, Some(c)) => c,
+        (None, None) => return Err("Tectonic process handle vanished".to_string()),
+    };
     let status = child
         .wait()
         .map_err(|e| format!("failed to wait for Tectonic: {e}"))?;
@@ -694,6 +774,11 @@ fn run_tectonic(
         .join("\n");
 
     if !status.success() {
+        // A killed child also reports failure — report the cancel, not an
+        // exit-code error, when the flag is what ended the compile.
+        if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
+            return Err(PDF_CANCELLED.to_string());
+        }
         return Err(format!(
             "Tectonic failed (exit {:?}):\n{}",
             status.code(),
