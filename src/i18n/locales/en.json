@@ -1,0 +1,126 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "save": "Save",
+    "close": "Close",
+    "loading": "Loading…",
+    "search": "Search everything (Ctrl+K)",
+    "local": "Local"
+  },
+  "nav": {
+    "home": "Home",
+    "myStory": "My story",
+    "skills": "Skills",
+    "workspaces": "Workspaces",
+    "applications": "Applications",
+    "settings": "Settings",
+    "design": "Design system",
+    "getStarted": "Get started",
+    "resumeStudio": "Resume Studio",
+    "resume": "Resume",
+    "job": "Job #{{id}}"
+  },
+  "dates": {
+    "present": "Present",
+    "justNow": "just now",
+    "minAgo": "{{count}} min ago",
+    "hoursAgo": "{{count}} h ago",
+    "daysAgo": "{{count}} d ago"
+  },
+  "dashboard": {
+    "welcome": "Welcome to Kairo",
+    "startHere": "Start here — three steps to your first application",
+    "continueWhereLeftOff": "Continue where you left off",
+    "continueThisJob": "Continue this job",
+    "unavailable": "Dashboard unavailable",
+    "exploreStory": "Explore my story",
+    "atAGlance": "At a glance",
+    "proofNeedingReview": "Proof needing review",
+    "recentActivity": "Recent activity"
+  },
+  "vault": {
+    "eyebrow": "Your source of truth",
+    "title": "My Story",
+    "subtitle": "Keep your experience, projects, and proof accurate here. Every role-specific resume starts with these records.",
+    "import": "Import a resume",
+    "tabs": {
+      "projects": "Projects",
+      "experiences": "Experience",
+      "education": "Education",
+      "certifications": "Certifications",
+      "achievements": "Achievements",
+      "skills": "Skills"
+    },
+    "entities": {
+      "projects": { "label": "Projects", "singular": "project" },
+      "experiences": { "label": "Experience", "singular": "experience" },
+      "education": { "label": "Education", "singular": "education" },
+      "certifications": { "label": "Certifications", "singular": "certification" },
+      "achievements": { "label": "Achievements", "singular": "achievement" }
+    },
+    "selectAll": "Select all ({{count}})",
+    "selected": "{{count}} selected",
+    "deselect": "Deselect",
+    "deleteSelected": "Delete {{count}} selected",
+    "deleting": "Deleting…",
+    "movedToTrash": "Moved {{count}} {{entity}} to Recently deleted",
+    "nothingDeleted": "Nothing was deleted — {{error}}",
+    "deleted": "Deleted",
+    "loadFailed": "Could not load the Vault: {{error}}"
+  },
+  "imports": {
+    "dialogTitle": "Import into the Vault",
+    "tabs": {
+      "resume": "Resume text",
+      "github": "GitHub",
+      "certificate": "Certificate"
+    },
+    "pasteLabel": "Paste resume text",
+    "useFile": "Use a file (PDF / DOCX / TXT)",
+    "readingFile": "Reading file…",
+    "analyze": "Analyze",
+    "analyzing": "Analyzing…",
+    "scan": {
+      "headline": "“{{fileName}}” has no text layer — it is probably a scan or image export.",
+      "explanation": "Import reads text, not pixels, so there is nothing to analyze yet ({{count}} page(s)). You can recognize the scan here, paste the text yourself, or skip import entirely.",
+      "tryOcr": "Try OCR here (English)",
+      "pasteInstead": "Paste the text instead",
+      "addManually": "Add records manually",
+      "reexportTip": "Tip: if you control the original document, re-export it as a searchable (text-based) PDF and import will read it directly.",
+      "ocrProgress": "Recognizing page {{page}} of {{total}}…",
+      "ocrStarting": "Starting OCR…",
+      "ocrNote": "This runs entirely on your machine and can take a few seconds per page."
+    }
+  },
+  "onboarding": {
+    "heroTitle": "Build a resume you can stand behind.",
+    "bringResume": "Bring an existing resume",
+    "startManually": "Start manually"
+  },
+  "settings": {
+    "eyebrow": "Your preferences",
+    "title": "Settings",
+    "subtitle": "Choose your appearance, connect optional AI writing, and manage local backups.",
+    "language": {
+      "title": "Language",
+      "subtitle": "The interface language. English ships today; more languages arrive as translations land. Your choice is remembered on this machine.",
+      "comingSoon": "Coming soon"
+    },
+    "softwareUpdate": {
+      "title": "Software update",
+      "subtitle": "Checks the GitHub release feed for a newer installer. Updates are verified against a signature published with the release before they install — nothing is applied from an unverified source.",
+      "checkForUpdates": "Check for updates",
+      "checking": "Checking…",
+      "currentVersion": "Current version: v{{version}}",
+      "desktopOnly": "Updates install in the desktop app — the browser demo cannot check.",
+      "upToDate": "You are on the latest version (v{{version}}).",
+      "available": "Kairo v{{version}} is available — you have v{{currentVersion}}.",
+      "downloadAndInstall": "Download and install v{{version}}",
+      "installing": "Installing…",
+      "restartNow": "Restart now",
+      "restartNote": "Update installed — restart to finish switching to v{{version}}.",
+      "installFailed": "Update failed — nothing was changed. ({{error}})"
+    }
+  }
+}

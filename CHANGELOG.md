@@ -7,6 +7,12 @@ All notable changes to Kairo are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Localization framework: i18next + react-i18next with an English catalog,
+  a Language setting (Settings → Language; English ships, more languages
+  arrive as translations land), and locale-aware date formatting via
+  Intl in `dateFmt.ts`. High-traffic surfaces (app shell, dashboard,
+  vault, import dialog, onboarding, settings) read from the catalog;
+  `docs/i18n.md` documents the migration path for the rest.
 - PDF export can be cancelled while it compiles: a Cancel compile button
   appears next to the compiler output, stops Tectonic, and leaves the
   previous PDF and artifact untouched (the staging output is dropped).

@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Splash } from "../components/Splash";
 import { CommandPalette, useCommandPalette } from "../components/CommandPalette";
 import { Sidebar } from "./shell/Sidebar";
@@ -21,41 +23,43 @@ const ApplicationsPage = lazy(() => import("../features/applications/Application
 const SettingsPage = lazy(() => import("../features/settings/SettingsPage"));
 const DesignPage = lazy(() => import("../features/design/DesignPage"));
 
-const TITLES: Record<string, string> = {
-  "/": "Home",
-  "/onboarding": "Get started",
-  "/story": "My story",
-  "/skills": "Skills",
-  "/jobs": "Workspaces",
-  "/resume-studio": "Resume Studio",
-  "/applications": "Applications",
-  "/settings": "Settings",
-  "/design": "Design system",
+/** Route title keys — resolved through t() so a locale swap relabels the shell. */
+const TITLE_KEYS: Record<string, string> = {
+  "/": "nav.home",
+  "/onboarding": "nav.getStarted",
+  "/story": "nav.myStory",
+  "/skills": "nav.skills",
+  "/jobs": "nav.workspaces",
+  "/resume-studio": "nav.resumeStudio",
+  "/applications": "nav.applications",
+  "/settings": "nav.settings",
+  "/design": "nav.design",
 };
 
 /** Location trail derived from the URL; pages can override via the store. */
-function crumbsFor(pathname: string): { label: string; to?: string }[] {
+function crumbsFor(pathname: string, t: TFunction): { label: string; to?: string }[] {
   if (/^\/jobs\/\d+\/resume/.test(pathname)) {
     const id = pathname.split("/")[2];
     return [
-      { label: "Workspaces", to: "/jobs" },
-      { label: `Job #${id}`, to: `/jobs/${id}` },
-      { label: "Resume" },
+      { label: t("nav.workspaces"), to: "/jobs" },
+      { label: t("nav.job", { id }), to: `/jobs/${id}` },
+      { label: t("nav.resume") },
     ];
   }
   if (/^\/jobs\/\d+/.test(pathname)) {
     const id = pathname.split("/")[2];
     return [
-      { label: "Workspaces", to: "/jobs" },
-      { label: `Job #${id}` },
+      { label: t("nav.workspaces"), to: "/jobs" },
+      { label: t("nav.job", { id }) },
     ];
   }
-  const label = TITLES[pathname] ?? "";
-  return label ? [{ label }] : [];
+  const key = TITLE_KEYS[pathname];
+  return key ? [{ label: t(key) }] : [];
 }
 
 export default function App() {
   const location = useLocation();
+  const { t } = useTranslation();
   const loadDiagnostics = useAppStore((s) => s.loadDiagnostics);
   const { open: paletteOpen, openPalette, closePalette } = useCommandPalette();
   // Slice subscriptions: the shell must not re-render (taking every mounted
@@ -88,7 +92,7 @@ export default function App() {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar
-          crumbs={topBarCrumbs ?? crumbsFor(location.pathname)}
+          crumbs={topBarCrumbs ?? crumbsFor(location.pathname, t)}
           saveState={topBarSaveState ?? undefined}
           primaryAction={topBarPrimaryAction ?? undefined}
           onSearchClick={openPalette}

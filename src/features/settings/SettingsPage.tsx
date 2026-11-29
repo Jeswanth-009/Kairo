@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Moon, RefreshCw, Settings2, Sun } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card, CardTitle } from "../../components/ui/Card";
@@ -14,6 +15,7 @@ import {
   type DownloadProgress,
   type UpdateCheck,
 } from "../../lib/updater";
+import { COMING_SOON_LANGUAGES, SUPPORTED_LANGUAGES, useLanguageStore } from "../../stores/languageStore";
 import type { BackupInfo } from "../../lib/types";
 import { useAppStore } from "../../stores/appStore";
 import { Link } from "react-router-dom";
@@ -30,6 +32,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export default function SettingsPage() {
+  const { t } = useTranslation();
   const diagnostics = useAppStore((s) => s.diagnostics);
   const diagnosticsError = useAppStore((s) => s.diagnosticsError);
   const smoke = useAppStore((s) => s.smoke);
@@ -40,10 +43,11 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-5xl space-y-6 px-6 py-7 lg:px-10 lg:py-9">
       <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1B2655] to-[#0B1020] px-7 py-8 text-white sm:px-9">
         <div aria-hidden className="absolute -right-12 -top-28 size-80 rounded-full border border-white/10 bg-kairo-blue/10" />
-        <div className="relative max-w-2xl"><span className="mb-4 inline-flex size-11 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-kairo-sky"><Settings2 className="size-5" /></span><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-kairo-sky">Your preferences</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">Settings</h1><p className="mt-3 text-sm leading-6 text-slate-300">Choose your appearance, connect optional AI writing, and manage local backups.</p></div>
+        <div className="relative max-w-2xl"><span className="mb-4 inline-flex size-11 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-kairo-sky"><Settings2 className="size-5" /></span><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-kairo-sky">{t("settings.eyebrow")}</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">{t("settings.title")}</h1><p className="mt-3 text-sm leading-6 text-slate-300">{t("settings.subtitle")}</p></div>
       </section>
       <AiProviderCard />
       <AppearanceCard />
+      <LanguageCard />
       <BackupsCard />
 
       <Card className="p-6">
@@ -84,6 +88,7 @@ export default function SettingsPage() {
  * in tauri.conf.json before anything installs; the browser demo cannot check.
  */
 function SoftwareUpdateCard({ version }: { version?: string }) {
+  const { t } = useTranslation();
   const [check, setCheck] = useState<UpdateCheck | null>(null);
   const [checking, setChecking] = useState(false);
   const [installing, setInstalling] = useState(false);
@@ -108,7 +113,7 @@ function SoftwareUpdateCard({ version }: { version?: string }) {
       await downloadAndInstall(check.update, setProgress);
       setInstalled(true);
     } catch (e) {
-      toast.error(`Update failed — nothing was changed. (${e})`);
+      toast.error(t("settings.softwareUpdate.installFailed", { error: String(e) }));
     } finally {
       setInstalling(false);
     }
@@ -121,32 +126,32 @@ function SoftwareUpdateCard({ version }: { version?: string }) {
 
   return (
     <Card className="p-6">
-      <CardTitle>Software update</CardTitle>
+      <CardTitle>{t("settings.softwareUpdate.title")}</CardTitle>
       <p className="mt-1 text-xs leading-relaxed text-muted">
-        Checks the GitHub release feed for a newer installer. Updates are verified against a
-        signature published with the release before they install — nothing is applied from an
-        unverified source.
+        {t("settings.softwareUpdate.subtitle")}
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button size="sm" onClick={() => void runCheck()} disabled={checking || installing}>
           {checking ? (
-            "Checking…"
+            t("settings.softwareUpdate.checking")
           ) : (
             <>
-              <RefreshCw className="mr-1.5 size-3.5" /> Check for updates
+              <RefreshCw className="mr-1.5 size-3.5" /> {t("settings.softwareUpdate.checkForUpdates")}
             </>
           )}
         </Button>
-        <span className="text-xs text-muted">Current version: v{version ?? APP_VERSION}</span>
+        <span className="text-xs text-muted">
+          {t("settings.softwareUpdate.currentVersion", { version: version ?? APP_VERSION })}
+        </span>
       </div>
       {check?.kind === "unavailable" ? (
         <p className="mt-3 rounded-lg bg-accent-soft px-3 py-2 text-xs text-muted">
-          Updates install in the desktop app — the browser demo cannot check.
+          {t("settings.softwareUpdate.desktopOnly")}
         </p>
       ) : null}
       {check?.kind === "up-to-date" ? (
         <p className="mt-3 rounded-lg bg-ok-soft px-3 py-2 text-xs text-ok">
-          You are on the latest version (v{check.currentVersion}).
+          {t("settings.softwareUpdate.upToDate", { version: check.currentVersion })}
         </p>
       ) : null}
       {check?.kind === "error" ? (
@@ -156,7 +161,10 @@ function SoftwareUpdateCard({ version }: { version?: string }) {
         <div className="mt-3 space-y-3">
           <div className="rounded-lg bg-accent-soft px-3 py-2.5 text-xs">
             <p className="font-medium text-ink">
-              Kairo v{check.version} is available — you have v{check.currentVersion}.
+              {t("settings.softwareUpdate.available", {
+                version: check.version,
+                currentVersion: check.currentVersion,
+              })}
             </p>
             {check.notes ? (
               <p className="mt-1 leading-relaxed text-muted">{check.notes}</p>
@@ -165,16 +173,18 @@ function SoftwareUpdateCard({ version }: { version?: string }) {
           {installed ? (
             <div className="flex flex-wrap items-center gap-3">
               <Button size="sm" onClick={() => void relaunchApp().catch((e) => toast.error(String(e)))}>
-                Restart now
+                {t("settings.softwareUpdate.restartNow")}
               </Button>
               <span className="text-xs text-muted">
-                Update installed — restart to finish switching to v{check.version}.
+                {t("settings.softwareUpdate.restartNote", { version: check.version })}
               </span>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
               <Button size="sm" onClick={() => void install()} disabled={installing}>
-                {installing ? "Installing…" : `Download and install v${check.version}`}
+                {installing
+                  ? t("settings.softwareUpdate.installing")
+                  : t("settings.softwareUpdate.downloadAndInstall", { version: check.version })}
               </Button>
               {progress ? (
                 <span className="text-xs text-muted">
@@ -187,6 +197,52 @@ function SoftwareUpdateCard({ version }: { version?: string }) {
           )}
         </div>
       ) : null}
+    </Card>
+  );
+}
+
+/**
+ * Language picker — the only shipped locale is English today; options in
+ * COMING_SOON_LANGUAGES render disabled so the roadmap is visible without
+ * pretending to work.
+ */
+function LanguageCard() {
+  const { t } = useTranslation();
+  const language = useLanguageStore((s) => s.language);
+  const setLanguage = useLanguageStore((s) => s.set);
+  return (
+    <Card className="p-6">
+      <CardTitle>{t("settings.language.title")}</CardTitle>
+      <p className="mt-1 text-xs leading-relaxed text-muted">{t("settings.language.subtitle")}</p>
+      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        {SUPPORTED_LANGUAGES.map(({ code, label }) => (
+          <button
+            key={code}
+            type="button"
+            aria-pressed={language === code}
+            onClick={() => setLanguage(code)}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+              language === code
+                ? "border-kairo-blue/50 bg-kairo-blue/10 text-kairo-blue"
+                : "border-line bg-card text-muted hover:bg-accent-soft hover:text-ink",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+        {COMING_SOON_LANGUAGES.map(({ code, label }) => (
+          <button
+            key={code}
+            type="button"
+            disabled
+            title={t("settings.language.comingSoon")}
+            className="cursor-not-allowed rounded-full border border-line bg-accent-soft px-3 py-1 text-xs font-medium text-muted opacity-60"
+          >
+            {label} · {t("settings.language.comingSoon")}
+          </button>
+        ))}
+      </div>
     </Card>
   );
 }

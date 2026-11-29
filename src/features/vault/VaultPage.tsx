@@ -17,6 +17,7 @@ import { ProfileCard } from "./ProfileCard";
 import { RecordInspector } from "./RecordInspector";
 import { scrollMainToTop } from "../../lib/dom";
 import { RecordDialog } from "./RecordDialog";
+import { useTranslation } from "react-i18next";
 import { SkillsTab } from "./SkillsTab";
 import { VaultCard } from "./VaultCard";
 import { ENTITY_CONFIGS } from "./vaultConfig";
@@ -24,16 +25,17 @@ import type { EntityKey } from "./vaultConfig";
 
 type TabKey = EntityKey | "skills";
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "projects", label: "Projects" },
-  { key: "experiences", label: "Experience" },
-  { key: "education", label: "Education" },
-  { key: "certifications", label: "Certifications" },
-  { key: "achievements", label: "Achievements" },
+const TABS: { key: TabKey; labelKey: string }[] = [
+  { key: "projects", labelKey: "vault.tabs.projects" },
+  { key: "experiences", labelKey: "vault.tabs.experiences" },
+  { key: "education", labelKey: "vault.tabs.education" },
+  { key: "certifications", labelKey: "vault.tabs.certifications" },
+  { key: "achievements", labelKey: "vault.tabs.achievements" },
 ];
 
 export default function VaultPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   // Slice subscriptions: evidence/bullet/rule cache updates (fired from the
   // inspector) must not re-render the whole record grid.
   const loaded = useVaultStore((s) => s.loaded);
@@ -174,7 +176,7 @@ export default function VaultPage() {
         next.delete(deleting.id);
         return next;
       });
-      toast.ok("Deleted");
+      toast.ok(t("vault.deleted"));
     } catch (e) {
       toast.error(String(e));
     }
@@ -189,18 +191,21 @@ export default function VaultPage() {
       // together, or a failure deletes nothing at all.
       const deleted = await batchDelete(tab, ids);
       toast.ok(
-        `Moved ${deleted} ${deleted === 1 ? config?.singular.toLowerCase() : config?.label.toLowerCase()} to Recently deleted`,
+        t("vault.movedToTrash", {
+          count: deleted,
+          entity: deleted === 1 ? t("vault.entities." + tab + ".singular") : t("vault.entities." + tab + ".label"),
+        }),
       );
       setSelectedIds(new Set());
     } catch (e) {
-      toast.error(`Nothing was deleted — ${e}`);
+      toast.error(t("vault.nothingDeleted", { error: String(e) }));
     } finally {
       setBatchDeleting(false);
       setConfirmBatchDelete(false);
     }
   };
 
-  const tabLabel = tab === "skills" ? "Skills" : ENTITY_CONFIGS[tab].label;
+  const tabLabel = t(tab === "skills" ? "vault.tabs.skills" : "vault.entities." + tab + ".label");
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-7 lg:px-10 lg:py-9">
@@ -208,11 +213,11 @@ export default function VaultPage() {
         <div aria-hidden className="absolute -right-12 -top-28 size-80 rounded-full border border-white/10 bg-kairo-violet/15" />
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-kairo-sky">Your source of truth</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">My Story</h1>
-            <p className="mt-3 text-sm leading-6 text-slate-300">Keep your experience, projects, and proof accurate here. Every role-specific resume starts with these records.</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-kairo-sky">{t("vault.eyebrow")}</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">{t("vault.title")}</h1>
+            <p className="mt-3 text-sm leading-6 text-slate-300">{t("vault.subtitle")}</p>
           </div>
-          <Button variant="secondary" onClick={() => setImportOpen(true)}>Import a resume <ArrowUpRight className="ml-2 size-4" /></Button>
+          <Button variant="secondary" onClick={() => setImportOpen(true)}>{t("vault.import")} <ArrowUpRight className="ml-2 size-4" /></Button>
         </div>
       </section>
       <div className="mb-5 flex justify-end"><Button variant="ghost" size="sm" onClick={() => setTrashOpen(true)}>Recently deleted</Button></div>
@@ -221,7 +226,7 @@ export default function VaultPage() {
 
       {loadError ? (
         <div className="mb-6 rounded-xl border border-bad/25 bg-bad-soft p-4 text-sm text-bad dark:border-red-500/30 dark:bg-bad/10 dark:text-red-300">
-          Could not load the Vault: {loadError}
+          {t("vault.loadFailed", { error: loadError })}
         </div>
       ) : null}
 
@@ -257,7 +262,7 @@ export default function VaultPage() {
         <>
           <div className="mb-6">
             <Tabs
-              tabs={TABS.map((t) => ({ id: t.key, label: t.label, count: records[t.key].length }))}
+              tabs={TABS.map((tab) => ({ id: tab.key, label: t(tab.labelKey), count: records[tab.key].length }))}
               active={tab}
               onChange={(id) => {
                 setTab(id);
@@ -305,11 +310,11 @@ export default function VaultPage() {
                         onChange={(e) => toggleSelectAll(e.target.checked)}
                         className="h-4 w-4 rounded border-line-strong text-kairo-blue focus:ring-kairo-blue cursor-pointer"
                       />
-                      Select all ({filtered.length})
+                      {t("vault.selectAll", { count: filtered.length })}
                     </label>
                     {selectedIds.size > 0 ? (
                       <span className="rounded-full bg-kairo-blue/10 px-2.5 py-0.5 text-xs font-semibold text-kairo-blue">
-                        {selectedIds.size} selected
+                        {t("vault.selected", { count: selectedIds.size })}
                       </span>
                     ) : null}
                   </div>
@@ -321,7 +326,7 @@ export default function VaultPage() {
                         variant="ghost"
                         onClick={() => setSelectedIds(new Set())}
                       >
-                        Deselect
+                        {t("vault.deselect")}
                       </Button>
                       <Button
                         size="sm"
@@ -329,7 +334,9 @@ export default function VaultPage() {
                         onClick={() => setConfirmBatchDelete(true)}
                         disabled={batchDeleting}
                       >
-                        {batchDeleting ? "Deleting…" : `Delete ${selectedIds.size} selected`}
+                        {batchDeleting
+                          ? t("vault.deleting")
+                          : t("vault.deleteSelected", { count: selectedIds.size })}
                       </Button>
                     </div>
                   ) : null}

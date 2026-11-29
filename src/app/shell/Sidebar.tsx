@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Archive, Briefcase, ClipboardCheck, Home, Settings, Sparkles } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 import { BrandMark } from "../../components/BrandMark";
@@ -6,18 +7,18 @@ import { useAppStore } from "../../stores/appStore";
 
 interface NavItem {
   to: string;
-  label: string;
+  labelKey: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   end?: boolean;
 }
 
 /** Navigation is organized around user goals, not internal concepts. */
 const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "Home", icon: Home, end: true },
-  { to: "/story", label: "My story", icon: Archive },
-  { to: "/skills", label: "Skills", icon: Sparkles },
-  { to: "/jobs", label: "Workspaces", icon: Briefcase },
-  { to: "/applications", label: "Applications", icon: ClipboardCheck },
+  { to: "/", labelKey: "nav.home", icon: Home, end: true },
+  { to: "/story", labelKey: "nav.myStory", icon: Archive },
+  { to: "/skills", labelKey: "nav.skills", icon: Sparkles },
+  { to: "/jobs", labelKey: "nav.workspaces", icon: Briefcase },
+  { to: "/applications", labelKey: "nav.applications", icon: ClipboardCheck },
 ];
 
 const linkClasses = ({ isActive }: { isActive: boolean }) =>
@@ -29,7 +30,7 @@ const linkClasses = ({ isActive }: { isActive: boolean }) =>
       : "text-slate-400 hover:bg-white/[0.08] hover:text-white",
   ].join(" ");
 
-function NavItemLink({ item }: { item: NavItem }) {
+function NavItemLink({ item, label }: { item: NavItem; label: string }) {
   return (
     <NavLink to={item.to} end={item.end} className={linkClasses}>
       {({ isActive }) => (
@@ -41,7 +42,7 @@ function NavItemLink({ item }: { item: NavItem }) {
             ].join(" ")}
             aria-hidden
           />
-          <span className="relative text-center">{item.label}</span>
+          <span className="relative text-center">{label}</span>
         </>
       )}
     </NavLink>
@@ -49,6 +50,7 @@ function NavItemLink({ item }: { item: NavItem }) {
 }
 
 export function Sidebar() {
+  const { t } = useTranslation();
   const appVersion = useAppStore((s) => s.diagnostics?.appVersion);
   return (
     <aside className="relative flex w-[94px] shrink-0 flex-col overflow-hidden border-r border-white/10 bg-[#080E21]">
@@ -59,13 +61,13 @@ export function Sidebar() {
       </NavLink>
       <nav className="relative flex-1 space-y-1 overflow-y-auto px-2 py-5" aria-label="Main">
         {NAV_ITEMS.map((item) => (
-          <NavItemLink key={item.to} item={item} />
+          <NavItemLink key={item.to} item={item} label={t(item.labelKey)} />
         ))}
       </nav>
       <div className="relative border-t border-white/10 px-2 py-3">
-        <NavItemLink item={{ to: "/settings", label: "Settings", icon: Settings }} />
+        <NavItemLink item={{ to: "/settings", labelKey: "nav.settings", icon: Settings }} label={t("nav.settings")} />
         <div className="pt-2 text-center text-[10px] text-slate-500">
-          {appVersion ? `v${appVersion}` : "Local"}
+          {appVersion ? `v${appVersion}` : t("common.local")}
         </div>
       </div>
     </aside>

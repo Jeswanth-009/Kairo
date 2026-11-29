@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { BrandMark } from "../../components/BrandMark";
 import {
   ArrowUpRight,
@@ -137,6 +138,7 @@ function CountPill({ value, tone = "neutral" }: { value: string; tone?: "neutral
 
 function GettingStarted() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const steps: { title: string; body: string; cta: string; action: () => void }[] = [
     {
@@ -163,7 +165,7 @@ function GettingStarted() {
   return (
     <Card className="overflow-hidden p-0">
       <div className="border-b border-line bg-gradient-to-r from-kairo-blue/[0.04] to-kairo-violet/[0.04] px-6 py-4">
-        <CardTitle>Start here — three steps to your first application</CardTitle>
+        <CardTitle>{t("dashboard.startHere")}</CardTitle>
       </div>
       <ol className="grid grid-cols-1 divide-y divide-line md:grid-cols-3 md:divide-x md:divide-y-0">
         {steps.map((step, i) => (
@@ -212,10 +214,11 @@ function ContinueCard({
   homeRows: JobHomeRow[];
   navigate: (to: string) => void;
 }) {
+  const { t } = useTranslation();
   if (homeRows.length === 0) {
     return (
       <Card className="p-6">
-        <CardTitle>Continue where you left off</CardTitle>
+        <CardTitle>{t("dashboard.continueWhereLeftOff")}</CardTitle>
         <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted">
           Your job workspaces will show up here with the next specific action — compose, compile,
           or save a version.
@@ -232,7 +235,7 @@ function ContinueCard({
     <Card className="p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <CardTitle>Continue this job</CardTitle>
+          <CardTitle>{t("dashboard.continueThisJob")}</CardTitle>
           <p className="mt-1.5 text-base font-semibold text-ink">
             {job.roleTitle || "Untitled role"}
             {job.company ? <span className="font-normal text-muted"> · {job.company}</span> : null}
@@ -331,6 +334,7 @@ function AttentionRow({
 }
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [overview, setOverview] = useState<DashboardOverview | null>(null);
   const [homeRows, setHomeRows] = useState<JobHomeRow[]>([]);
@@ -369,7 +373,7 @@ export default function DashboardPage() {
           <div className="relative flex items-center gap-4">
             <BrandMark size={48} surface="dark" />
             <div>
-              <h1 className="text-xl font-semibold tracking-tight">Welcome to Kairo</h1>
+              <h1 className="text-xl font-semibold tracking-tight">{t("dashboard.welcome")}</h1>
               <p className="mt-1 text-sm text-muted/60">
                 Store verified career proof once. For every opportunity, select the strongest
                 proof, improve the wording without changing the facts, and review every change.
@@ -378,7 +382,7 @@ export default function DashboardPage() {
           </div>
         </section>
         <Card className="p-6">
-          <CardTitle>Dashboard unavailable</CardTitle>
+          <CardTitle>{t("dashboard.unavailable")}</CardTitle>
           <p className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-xs leading-relaxed text-warn dark:text-kairo-dawn">
             Tauri bridge unavailable ({error}). Launch the desktop app with{" "}
             <code className="font-mono">npm run tauri dev</code> instead of the browser.
@@ -508,7 +512,7 @@ export default function DashboardPage() {
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button onClick={() => navigate(brandNew ? "/onboarding" : "/jobs")}>{brandNew ? "Create my first resume" : "Open workspaces"} <ArrowUpRight className="ml-2 size-4" /></Button>
-              <button type="button" onClick={() => navigate("/story")} className="inline-flex h-10 items-center rounded-xl border border-white/25 bg-white/[0.07] px-4 text-sm font-medium text-white transition-colors hover:bg-white/[0.14]">Explore my story</button>
+              <button type="button" onClick={() => navigate("/story")} className="inline-flex h-10 items-center rounded-xl border border-white/25 bg-white/[0.07] px-4 text-sm font-medium text-white transition-colors hover:bg-white/[0.14]">{t("dashboard.exploreStory")}</button>
             </div>
           </div>
           <div className="relative hidden items-center justify-center md:flex">
@@ -539,7 +543,7 @@ export default function DashboardPage() {
 
       {/* Secondary: only counts that help orient the next action. */}
       <div className="mb-4 flex items-center gap-3">
-        <h2 className="text-sm font-semibold tracking-tight text-ink">At a glance</h2>
+        <h2 className="text-sm font-semibold tracking-tight text-ink">{t("dashboard.atAGlance")}</h2>
         <span className="h-px flex-1 bg-line" />
       </div>
       <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -556,7 +560,7 @@ export default function DashboardPage() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-warn-soft text-warn dark:bg-warn/15 dark:text-amber-400">
                   <ShieldCheck className="size-3.5" />
                 </span>
-                <CardTitle>Proof needing review</CardTitle>
+                <CardTitle>{t("dashboard.proofNeedingReview")}</CardTitle>
               </div>
               <CountPill
                 tone={counts.evidenceUnverified > 0 ? "amber" : "green"}
@@ -591,7 +595,7 @@ export default function DashboardPage() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-info-soft text-kairo-blue dark:bg-kairo-blue/15 dark:text-blue-400">
                   <Briefcase className="size-3.5" />
                 </span>
-                <CardTitle>Recent activity</CardTitle>
+                <CardTitle>{t("dashboard.recentActivity")}</CardTitle>
               </div>
               {recentActivity.length > 0 ? (
                 <CountPill value={`${recentActivity.length} recent`} />

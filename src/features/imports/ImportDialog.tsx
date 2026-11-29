@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Dialog } from "../../components/ui/Dialog";
@@ -32,10 +33,10 @@ type ImportTab = "resume" | "github" | "certificate";
  * message instead of shipping megabytes over IPC. */
 const MAX_IMPORT_CHARS = 1_000_000;
 
-const TAB_LABELS: Record<ImportTab, string> = {
-  resume: "Resume text",
-  github: "GitHub",
-  certificate: "Certificate",
+const TAB_LABEL_KEYS: Record<ImportTab, string> = {
+  resume: "imports.tabs.resume",
+  github: "imports.tabs.github",
+  certificate: "imports.tabs.certificate",
 };
 
 /**
@@ -51,24 +52,25 @@ export function ImportDialog({
   onClose: () => void;
   initialTab?: ImportTab;
 }) {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<ImportTab>(initialTab);
 
   if (!open) return null;
 
   return (
-    <Dialog open={open} onClose={onClose} title="Import into the Vault" maxWidth="max-w-2xl">
+    <Dialog open={open} onClose={onClose} title={t("imports.dialogTitle")} maxWidth="max-w-2xl">
       <div className="mb-5 flex flex-wrap gap-1.5">
-        {(Object.keys(TAB_LABELS) as ImportTab[]).map((t) => (
+        {(Object.keys(TAB_LABEL_KEYS) as ImportTab[]).map((key) => (
           <button
-            key={t}
+            key={key}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => setTab(key)}
             className={[
               "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-200",
-              tab === t ? "bg-kairo-midnight text-white" : "bg-accent-soft text-muted hover:bg-accent-soft",
+              tab === key ? "bg-kairo-midnight text-white" : "bg-accent-soft text-muted hover:bg-accent-soft",
             ].join(" ")}
           >
-            {TAB_LABELS[t]}
+            {t(TAB_LABEL_KEYS[key])}
           </button>
         ))}
       </div>
@@ -200,6 +202,7 @@ function useSkillResolver() {
 // ---------------------------------------------------------------------------
 
 function ResumeImportTab({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation();
   const [text, setText] = useState("");
   const [result, setResult] = useState<Awaited<ReturnType<typeof ipc.parseResumeText>> | null>(null);
   const [busy, setBusy] = useState(false);
@@ -330,40 +333,33 @@ function ResumeImportTab({ onDone }: { onDone: () => void }) {
       {scanNotice && !ocrBusy ? (
         <div className="rounded-xl border border-warn/40 bg-warn-soft px-4 py-3" role="status">
           <p className="text-xs font-semibold text-warn">
-            “{scanNotice.fileName}” has no text layer — it is probably a scan or image export.
+            {t("imports.scan.headline", { fileName: scanNotice.fileName })}
           </p>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Import reads text, not pixels, so there is nothing to analyze yet ({scanNotice.pages}{" "}
-            page{scanNotice.pages === 1 ? "" : "s"}). You can recognize the scan here, paste the
-            text yourself, or skip import entirely.
+            {t("imports.scan.explanation", { count: scanNotice.pages })}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => void runOcr()}>
-              Try OCR here (English)
+              {t("imports.scan.tryOcr")}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setScanNotice(null)}>
-              Paste the text instead
+              {t("imports.scan.pasteInstead")}
             </Button>
             <Button size="sm" variant="ghost" onClick={onDone}>
-              Add records manually
+              {t("imports.scan.addManually")}
             </Button>
           </div>
-          <p className="mt-2 text-xs text-muted">
-            Tip: if you control the original document, re-export it as a searchable (text-based)
-            PDF and import will read it directly.
-          </p>
+          <p className="mt-2 text-xs text-muted">{t("imports.scan.reexportTip")}</p>
         </div>
       ) : null}
       {ocrBusy ? (
         <div className="rounded-xl border border-line bg-accent-soft px-4 py-3" role="status">
           <p className="text-xs font-medium text-ink">
             {ocrProgress
-              ? `Recognizing page ${ocrProgress.page} of ${ocrProgress.total}…`
-              : "Starting OCR…"}
+              ? t("imports.scan.ocrProgress", { page: ocrProgress.page, total: ocrProgress.total })
+              : t("imports.scan.ocrStarting")}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-muted">
-            This runs entirely on your machine and can take a few seconds per page.
-          </p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{t("imports.scan.ocrNote")}</p>
         </div>
       ) : null}
 

@@ -10,6 +10,7 @@ import { cn } from "../../lib/cn";
 import { ipc } from "../../lib/ipc";
 import { enqueuePlanSave, flushPlanSave } from "../../lib/planAutosave";
 import { extractTextFromFile, ScannedPdfError } from "../imports/extractFile";
+import { useTranslation } from "react-i18next";
 import { PdfViewer } from "../resume-studio/PdfViewer";
 import { originBadge, utcNow } from "../../lib/origin";
 import type {
@@ -259,24 +260,25 @@ export default function OnboardingPage() {
 // ---------------------------------------------------------------------------
 
 function Welcome({ onResume, onManual }: { onResume: () => void; onManual: () => void }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
       <div className="relative overflow-hidden rounded-3xl bg-[#0B1020] p-8 text-white sm:p-10">
         <div aria-hidden className="absolute -right-20 -top-24 size-72 rounded-full bg-kairo-blue/25 blur-3xl" />
         <div className="relative flex items-center gap-4"><BrandMark size={58} surface="dark" /><span className="text-sm font-semibold tracking-[0.16em] uppercase text-kairo-sky">Kairo</span></div>
-        <h1 className="relative mt-7 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">Build a resume you can stand behind.</h1>
+        <h1 className="relative mt-7 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">{t("onboarding.heroTitle")}</h1>
         <p className="relative mt-3 max-w-xl text-base leading-relaxed text-slate-300">
           Choose the real experience that matters for a role, shape the wording yourself or with AI, and review the exact PDF before you send it.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <button type="button" aria-label="Bring an existing resume" onClick={onResume} className="group rounded-2xl border border-kairo-blue/30 bg-card p-6 text-left shadow-card transition-all hover:-translate-y-0.5 hover:border-kairo-blue hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kairo-blue">
+        <button type="button" aria-label={t("onboarding.bringResume")} onClick={onResume} className="group rounded-2xl border border-kairo-blue/30 bg-card p-6 text-left shadow-card transition-all hover:-translate-y-0.5 hover:border-kairo-blue hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kairo-blue">
           <span className="flex size-11 items-center justify-center rounded-xl bg-kairo-blue/10 text-kairo-blue"><FileUp className="size-5" /></span>
           <span className="mt-5 block text-lg font-semibold text-ink">I have a resume</span>
           <span className="mt-2 block text-sm leading-relaxed text-muted">Import it, correct the extracted facts, then make your first role-specific PDF.</span>
           <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-kairo-blue">Bring my resume <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></span>
         </button>
-        <button type="button" aria-label="Start manually" onClick={onManual} className="group rounded-2xl border border-line bg-card p-6 text-left shadow-card transition-all hover:-translate-y-0.5 hover:border-kairo-blue/60 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kairo-blue">
+        <button type="button" aria-label={t("onboarding.startManually")} onClick={onManual} className="group rounded-2xl border border-line bg-card p-6 text-left shadow-card transition-all hover:-translate-y-0.5 hover:border-kairo-blue/60 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kairo-blue">
           <span className="flex size-11 items-center justify-center rounded-xl bg-kairo-violet/10 text-kairo-violet"><PencilLine className="size-5" /></span>
           <span className="mt-5 block text-lg font-semibold text-ink">I’m starting fresh</span>
           <span className="mt-2 block text-sm leading-relaxed text-muted">Add a role or make a general resume. You can build your experience library as you go.</span>
